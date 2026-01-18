@@ -23,6 +23,8 @@ type VirtualizedEntityListProps<T> = {
   header?: React.ReactNode
   /** Habilita scroll horizontal automático quando o conteúdo exceder o container */
   horizontalScroll?: boolean
+  /** Classe CSS para customizar o estilo da scrollbar (default: 'custom-scrollbar') */
+  scrollbarClassName?: string
 }
 
 export function VirtualizedEntityList<T>({
@@ -43,6 +45,7 @@ export function VirtualizedEntityList<T>({
   endOfListView,
   header,
   horizontalScroll = false,
+  scrollbarClassName = 'custom-scrollbar',
 }: VirtualizedEntityListProps<T>) {
   const parentRef = React.useRef<HTMLDivElement>(null)
 
@@ -101,7 +104,7 @@ export function VirtualizedEntityList<T>({
     <div className={cn('flex flex-col', className)}>
       <div
         ref={parentRef}
-        className="overflow-auto"
+        className={cn('overflow-auto', scrollbarClassName)}
         style={{
           height:
             typeof containerHeight === 'number'

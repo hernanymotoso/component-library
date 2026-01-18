@@ -149,6 +149,7 @@ export function HorizontalScrollExample() {
       </label>
 
       <VirtualizedEntityList<User>
+        className="rounded-md border border-gray-300"
         items={users}
         renderItem={user => <UserRow user={user} />}
         getKey={user => user.id}
