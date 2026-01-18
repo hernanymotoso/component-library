@@ -21,6 +21,8 @@ type VirtualizedEntityListProps<T> = {
   loadingMoreView?: React.ReactNode
   endOfListView?: React.ReactNode
   header?: React.ReactNode
+  /** Rodapé fixo abaixo da lista (ex: totais, resumo) */
+  footer?: React.ReactNode
   /** Habilita scroll horizontal automático quando o conteúdo exceder o container */
   horizontalScroll?: boolean
   /** Classe CSS para customizar o estilo da scrollbar (default: 'custom-scrollbar') */
@@ -44,6 +46,7 @@ export function VirtualizedEntityList<T>({
   loadingMoreView,
   endOfListView,
   header,
+  footer,
   horizontalScroll = false,
   scrollbarClassName = 'custom-scrollbar',
 }: VirtualizedEntityListProps<T>) {
@@ -160,6 +163,7 @@ export function VirtualizedEntityList<T>({
               )
             })}
           </div>
+          {footer && <div className="sticky bottom-0 z-10">{footer}</div>}
         </div>
       </div>
     </div>

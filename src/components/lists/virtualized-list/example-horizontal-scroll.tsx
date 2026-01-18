@@ -87,6 +87,28 @@ function TableHeader() {
   )
 }
 
+// Footer da tabela
+function TableFooter({ count }: { count: number }) {
+  return (
+    <div
+      className="
+        flex gap-2 border-t bg-gray-50 px-4 py-3 font-semibold text-gray-700
+      "
+    >
+      <span className="w-16 shrink-0">Total:</span>
+      <span className="w-40 shrink-0">{count} usuários</span>
+      <span className="w-56 shrink-0" />
+      <span className="w-40 shrink-0" />
+      <span className="w-36 shrink-0" />
+      <span className="w-28 shrink-0" />
+      <span className="w-28 shrink-0" />
+      <span className="w-36 shrink-0" />
+      <span className="w-32 shrink-0" />
+      <span className="w-32 shrink-0" />
+    </div>
+  )
+}
+
 // Row da tabela
 function UserRow({ user }: { user: User }) {
   return (
@@ -154,6 +176,7 @@ export function HorizontalScrollExample() {
         renderItem={user => <UserRow user={user} />}
         getKey={user => user.id}
         header={<TableHeader />}
+        footer={<TableFooter count={users.length} />}
         containerHeight={500}
         estimateSize={52}
         horizontalScroll={horizontalScroll}
