@@ -21,6 +21,8 @@ type VirtualizedEntityListProps<T> = {
   loadingMoreView?: React.ReactNode
   endOfListView?: React.ReactNode
   header?: React.ReactNode
+  /** Habilita scroll horizontal automático quando o conteúdo exceder o container */
+  horizontalScroll?: boolean
 }
 
 export function VirtualizedEntityList<T>({
@@ -40,6 +42,7 @@ export function VirtualizedEntityList<T>({
   loadingMoreView,
   endOfListView,
   header,
+  horizontalScroll = false,
 }: VirtualizedEntityListProps<T>) {
   const parentRef = React.useRef<HTMLDivElement>(null)
 
@@ -96,7 +99,6 @@ export function VirtualizedEntityList<T>({
 
   return (
     <div className={cn('flex flex-col', className)}>
-      {header && <div className="sticky top-0 z-10 shrink-0">{header}</div>}
       <div
         ref={parentRef}
         className="overflow-auto"
@@ -109,45 +111,52 @@ export function VirtualizedEntityList<T>({
       >
         <div
           style={{
-            height: `${rowVirtualizer.getTotalSize()}px`,
-            width: '100%',
-            position: 'relative',
+            width: horizontalScroll ? 'max-content' : '100%',
+            minWidth: horizontalScroll ? '100%' : undefined,
           }}
         >
-          {rowVirtualizer.getVirtualItems().map(virtualRow => {
-            const isFooterRow = virtualRow.index > items.length - 1
-            const item = items[virtualRow.index]
+          {header && <div className="sticky top-0 z-10">{header}</div>}
+          <div
+            style={{
+              height: `${rowVirtualizer.getTotalSize()}px`,
+              position: 'relative',
+            }}
+          >
+            {rowVirtualizer.getVirtualItems().map(virtualRow => {
+              const isFooterRow = virtualRow.index > items.length - 1
+              const item = items[virtualRow.index]
 
-            return (
-              <div
-                key={
-                  isFooterRow
-                    ? 'loader-row'
-                    : getKey
-                      ? getKey(item, virtualRow.index)
-                      : virtualRow.index
-                }
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  left: 0,
-                  width: '100%',
-                  height: `${virtualRow.size}px`,
-                  transform: `translateY(${virtualRow.start}px)`,
-                }}
-              >
-                {isFooterRow ? (
-                  <div className="flex h-full items-center justify-center">
-                    {hasNextPage
-                      ? (loadingMoreView ?? <p>Carregando mais...</p>)
-                      : (endOfListView ?? null)}
-                  </div>
-                ) : (
-                  renderItem(item, virtualRow.index)
-                )}
-              </div>
-            )
-          })}
+              return (
+                <div
+                  key={
+                    isFooterRow
+                      ? 'loader-row'
+                      : getKey
+                        ? getKey(item, virtualRow.index)
+                        : virtualRow.index
+                  }
+                  style={{
+                    position: 'absolute',
+                    top: 0,
+                    left: 0,
+                    width: '100%',
+                    height: `${virtualRow.size}px`,
+                    transform: `translateY(${virtualRow.start}px)`,
+                  }}
+                >
+                  {isFooterRow ? (
+                    <div className="flex h-full items-center justify-center">
+                      {hasNextPage
+                        ? (loadingMoreView ?? <p>Carregando mais...</p>)
+                        : (endOfListView ?? null)}
+                    </div>
+                  ) : (
+                    renderItem(item, virtualRow.index)
+                  )}
+                </div>
+              )
+            })}
+          </div>
         </div>
       </div>
     </div>
