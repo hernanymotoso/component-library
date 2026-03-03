@@ -4,6 +4,8 @@ import { cn } from '@/shared/utils/tailwind'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import React from 'react'
 
+const PAGE_SIZE_OPTIONS = [10, 20, 40, 100] as const
+
 type VirtualizedEntityListProps<T> = {
   items: T[]
   renderItem: (item: T, index: number) => React.ReactNode
@@ -14,12 +16,7 @@ type VirtualizedEntityListProps<T> = {
   estimateSize?: number
   overscan?: number
   isLoading?: boolean
-  hasNextPage?: boolean
-  isFetchingNextPage?: boolean
-  onLoadMore?: () => void
   loadingView?: React.ReactNode
-  loadingMoreView?: React.ReactNode
-  endOfListView?: React.ReactNode
   header?: React.ReactNode
   /** Rodapé fixo abaixo da lista (ex: totais, resumo) */
   footer?: React.ReactNode
@@ -27,6 +24,52 @@ type VirtualizedEntityListProps<T> = {
   horizontalScroll?: boolean
   /** Classe CSS para customizar o estilo da scrollbar (default: 'custom-scrollbar') */
   scrollbarClassName?: string
+  /** Paginação */
+  totalItems: number
+  page: number
+  onPageChange: (page: number) => void
+  pageSize: number
+  onPageSizeChange: (size: number) => void
+}
+
+function ChevronLeft() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M10 12L6 8L10 4"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+function ChevronRight() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M6 4L10 8L6 12"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
 }
 
 export function VirtualizedEntityList<T>({
@@ -39,51 +82,27 @@ export function VirtualizedEntityList<T>({
   estimateSize = 80,
   overscan = 5,
   isLoading = false,
-  hasNextPage = false,
-  isFetchingNextPage = false,
-  onLoadMore,
   loadingView,
-  loadingMoreView,
-  endOfListView,
   header,
   footer,
   horizontalScroll = false,
   scrollbarClassName = 'custom-scrollbar',
+  totalItems,
+  page,
+  onPageChange,
+  pageSize,
+  onPageSizeChange,
 }: VirtualizedEntityListProps<T>) {
   const parentRef = React.useRef<HTMLDivElement>(null)
 
-  // Adiciona +1 ao count para a footer row (loading more ou end of list)
-  const showFooterRow = hasNextPage || endOfListView
-  const totalCount = showFooterRow ? items.length + 1 : items.length
+  const totalPages = Math.ceil(totalItems / pageSize)
 
   const rowVirtualizer = useVirtualizer({
-    count: totalCount,
+    count: items.length,
     getScrollElement: () => parentRef.current,
     estimateSize: () => estimateSize,
     overscan,
   })
-
-  // Detecta quando o usuário chegou ao final para carregar mais
-  React.useEffect(() => {
-    const [lastItem] = [...rowVirtualizer.getVirtualItems()].reverse()
-
-    if (!lastItem || !onLoadMore) return
-
-    // Se o último item visível é o último do array e existe próxima página
-    if (
-      lastItem.index >= items.length - 1 &&
-      hasNextPage &&
-      !isFetchingNextPage
-    ) {
-      onLoadMore()
-    }
-  }, [
-    hasNextPage,
-    onLoadMore,
-    items.length,
-    isFetchingNextPage,
-    rowVirtualizer.getVirtualItems(),
-  ])
 
   // Estado de loading inicial
   if (isLoading) {
@@ -129,17 +148,12 @@ export function VirtualizedEntityList<T>({
             }}
           >
             {rowVirtualizer.getVirtualItems().map(virtualRow => {
-              const isFooterRow = virtualRow.index > items.length - 1
               const item = items[virtualRow.index]
 
               return (
                 <div
                   key={
-                    isFooterRow
-                      ? 'loader-row'
-                      : getKey
-                        ? getKey(item, virtualRow.index)
-                        : virtualRow.index
+                    getKey ? getKey(item, virtualRow.index) : virtualRow.index
                   }
                   style={{
                     position: 'absolute',
@@ -150,20 +164,61 @@ export function VirtualizedEntityList<T>({
                     transform: `translateY(${virtualRow.start}px)`,
                   }}
                 >
-                  {isFooterRow ? (
-                    <div className="flex h-full items-center justify-center">
-                      {hasNextPage
-                        ? (loadingMoreView ?? <p>Carregando mais...</p>)
-                        : (endOfListView ?? null)}
-                    </div>
-                  ) : (
-                    renderItem(item, virtualRow.index)
-                  )}
+                  {renderItem(item, virtualRow.index)}
                 </div>
               )
             })}
           </div>
           {footer && <div className="sticky bottom-0 z-10">{footer}</div>}
+        </div>
+      </div>
+
+      {/* Paginação */}
+      <div className="flex items-center justify-between border-t px-4 py-2">
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-gray-600">Itens por página:</span>
+          <select
+            value={pageSize}
+            onChange={e => {
+              onPageSizeChange(Number(e.target.value))
+              onPageChange(1)
+            }}
+            className="rounded-sm border border-gray-300 px-2 py-1 text-sm"
+          >
+            {PAGE_SIZE_OPTIONS.map(size => (
+              <option key={size} value={size}>
+                {size}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => onPageChange(page - 1)}
+            disabled={page <= 1}
+            className="
+              rounded-sm p-1 text-gray-600
+              hover:bg-gray-100
+              disabled:opacity-40
+            "
+            aria-label="Página anterior"
+          >
+            <ChevronLeft />
+          </button>
+          <span className="min-w-8 text-center text-sm">{page}</span>
+          <button
+            onClick={() => onPageChange(page + 1)}
+            disabled={page >= totalPages}
+            className="
+              rounded-sm p-1 text-gray-600
+              hover:bg-gray-100
+              disabled:opacity-40
+            "
+            aria-label="Próxima página"
+          >
+            <ChevronRight />
+          </button>
         </div>
       </div>
     </div>

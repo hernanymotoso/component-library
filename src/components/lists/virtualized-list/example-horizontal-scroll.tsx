@@ -55,13 +55,13 @@ const columns = [
   { key: 'id', label: 'ID', width: 'w-16' },
   { key: 'name', label: 'Nome', width: 'w-40' },
   { key: 'email', label: 'Email', width: 'w-56' },
-  { key: 'phone', label: 'Telefone', width: 'w-40' },
-  { key: 'department', label: 'Departamento', width: 'w-36' },
-  { key: 'role', label: 'Cargo', width: 'w-28' },
-  { key: 'status', label: 'Status', width: 'w-28' },
-  { key: 'location', label: 'Localização', width: 'w-36' },
-  { key: 'startDate', label: 'Data Início', width: 'w-32' },
-  { key: 'salary', label: 'Salário', width: 'w-32' },
+  // { key: 'phone', label: 'Telefone', width: 'w-40' },
+  // { key: 'department', label: 'Departamento', width: 'w-36' },
+  // { key: 'role', label: 'Cargo', width: 'w-28' },
+  // { key: 'status', label: 'Status', width: 'w-28' },
+  // { key: 'location', label: 'Localização', width: 'w-36' },
+  // { key: 'startDate', label: 'Data Início', width: 'w-32' },
+  // { key: 'salary', label: 'Salário', width: 'w-32' },
 ] as const
 
 // Header da tabela
@@ -95,16 +95,17 @@ function TableFooter({ count }: { count: number }) {
         flex gap-2 border-t bg-gray-50 px-4 py-3 font-semibold text-gray-700
       "
     >
-      <span className="w-16 shrink-0">Total:</span>
-      <span className="w-40 shrink-0">{count} usuários</span>
-      <span className="w-56 shrink-0" />
-      <span className="w-40 shrink-0" />
-      <span className="w-36 shrink-0" />
-      <span className="w-28 shrink-0" />
-      <span className="w-28 shrink-0" />
-      <span className="w-36 shrink-0" />
-      <span className="w-32 shrink-0" />
-      <span className="w-32 shrink-0" />
+      {columns.map((col, i) => (
+        <span
+          key={col.key}
+          className={`
+            ${col.width}
+            shrink-0
+          `}
+        >
+          {i === 0 ? 'Total:' : i === 1 ? `${count} usuários` : ''}
+        </span>
+      ))}
     </div>
   )
 }
@@ -121,7 +122,7 @@ function UserRow({ user }: { user: User }) {
       <span className="w-16 shrink-0 text-gray-500">{user.id}</span>
       <span className="w-40 shrink-0 truncate font-medium">{user.name}</span>
       <span className="w-56 shrink-0 truncate text-blue-600">{user.email}</span>
-      <span className="w-40 shrink-0">{user.phone}</span>
+      {/* <span className="w-40 shrink-0">{user.phone}</span>
       <span className="w-36 shrink-0">{user.department}</span>
       <span className="w-28 shrink-0">{user.role}</span>
       <span className="w-28 shrink-0">
@@ -144,13 +145,17 @@ function UserRow({ user }: { user: User }) {
       <span className="w-32 shrink-0">{user.startDate}</span>
       <span className="w-32 shrink-0 font-medium text-gray-700">
         {user.salary}
-      </span>
+      </span> */}
     </div>
   )
 }
 
 export function HorizontalScrollExample() {
   const [horizontalScroll, setHorizontalScroll] = useState(true)
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(20)
+
+  const pagedUsers = users.slice((page - 1) * pageSize, page * pageSize)
 
   return (
     <div className="mx-auto max-w-4xl p-4">
@@ -172,7 +177,7 @@ export function HorizontalScrollExample() {
 
       <VirtualizedEntityList<User>
         className="rounded-md border border-gray-300"
-        items={users}
+        items={pagedUsers}
         renderItem={user => <UserRow user={user} />}
         getKey={user => user.id}
         header={<TableHeader />}
@@ -181,34 +186,12 @@ export function HorizontalScrollExample() {
         estimateSize={52}
         horizontalScroll={horizontalScroll}
         emptyView={<p className="text-gray-500">Nenhum usuário encontrado.</p>}
-        endOfListView={
-          <p className="py-4 text-center text-sm text-gray-400">
-            Fim da lista - {users.length} usuários
-          </p>
-        }
+        totalItems={users.length}
+        page={page}
+        onPageChange={setPage}
+        pageSize={pageSize}
+        onPageSizeChange={setPageSize}
       />
-
-      <div className="mt-4 rounded-sm bg-gray-100 p-4 text-sm">
-        <p className="font-semibold">Como funciona:</p>
-        <ul className="mt-2 list-inside list-disc space-y-1 text-gray-600">
-          <li>
-            Com{' '}
-            <code className="rounded-sm bg-gray-200 px-1">
-              horizontalScroll=true
-            </code>
-            : O conteúdo expande para caber todas as colunas e scroll horizontal
-            aparece
-          </li>
-          <li>
-            Com{' '}
-            <code className="rounded-sm bg-gray-200 px-1">
-              horizontalScroll=false
-            </code>
-            : O conteúdo fica limitado à largura do container (colunas podem
-            ficar cortadas)
-          </li>
-        </ul>
-      </div>
     </div>
   )
 }
